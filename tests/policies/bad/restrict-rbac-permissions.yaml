@@ -1,9 +1,0 @@
-# Grants every verb on every resource.
-apiVersion: rbac.authorization.k8s.io/v1
-kind: Role
-metadata:
-  name: bad-restrict-rbac-permissions
-rules:
-  - apiGroups: ["*"]
-    resources: ["*"]
-    verbs: ["*"]
