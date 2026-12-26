@@ -1,0 +1,8 @@
+# Reusable controls for one application namespace. Set the namespace in your overlay.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - resource-limits.yaml
+  - service-account.yaml
+  - rbac.yaml
+  - network-policies.yaml

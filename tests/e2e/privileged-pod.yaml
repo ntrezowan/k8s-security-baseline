@@ -1,0 +1,12 @@
+# Privileged pod that Pod Security must reject.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: privileged
+spec:
+  hostPID: true
+  containers:
+    - name: app
+      image: registry.k8s.io/pause:3.10
+      securityContext:
+        privileged: true

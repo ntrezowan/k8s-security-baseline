@@ -1,0 +1,12 @@
+# Asks for a public load balancer.
+apiVersion: v1
+kind: Service
+metadata:
+  name: bad-restrict-service-exposure
+spec:
+  type: LoadBalancer
+  allocateLoadBalancerNodePorts: false
+  selector:
+    app.kubernetes.io/name: bad
+  ports:
+    - port: 80

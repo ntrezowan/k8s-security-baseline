@@ -1,0 +1,35 @@
+# All policies. The patch skips system namespaces for every workload policy.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - kyverno-rbac.yaml
+  - disallow-latest-tag.yaml
+  - restrict-image-registries.yaml
+  - require-resources.yaml
+  - require-readonly-rootfs.yaml
+  - disallow-token-automount.yaml
+  - disallow-secrets-in-env.yaml
+  - require-readiness-probe.yaml
+  - require-labels.yaml
+  - disallow-default-namespace.yaml
+  - require-pod-security-level.yaml
+  - restrict-service-exposure.yaml
+  - require-ingress-tls.yaml
+  - restrict-rbac-permissions.yaml
+  - restrict-cluster-admin.yaml
+  - add-default-seccomp.yaml
+  - generate-default-deny.yaml
+  - cleanup-finished-jobs.yaml
+  - verify-image-signatures.yaml
+patches:
+  - target:
+      kind: ValidatingPolicy
+      labelSelector: baseline.security/scope=workload
+    patch: |-
+      - op: add
+        path: /spec/matchConditions
+        value:
+          - name: skip-system-namespaces
+            expression: >-
+              !(request.?namespace.orValue('') in ['kube-system', 'kube-public',
+              'kube-node-lease', 'local-path-storage', 'kyverno', 'falco'])

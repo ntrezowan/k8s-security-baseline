@@ -1,0 +1,19 @@
+# Lets one named app skip one policy, with an owner and an expiry date for review.
+# Kyverno accepts exceptions only from the policy-exceptions namespace.
+apiVersion: policies.kyverno.io/v1
+kind: PolicyException
+metadata:
+  name: legacy-app-writable-rootfs
+  namespace: policy-exceptions
+  annotations:
+    baseline.security/owner: platform
+    baseline.security/review-by: "2027-03-31"
+spec:
+  policyRefs:
+    - name: require-readonly-rootfs
+      kind: ValidatingPolicy
+  matchConditions:
+    - name: legacy-app-only
+      expression: >-
+        object.metadata.namespace == 'legacy' &&
+        object.metadata.name.startsWith('legacy-app')

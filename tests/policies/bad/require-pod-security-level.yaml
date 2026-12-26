@@ -1,0 +1,5 @@
+# Has no Pod Security level.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: bad-require-pod-security-level

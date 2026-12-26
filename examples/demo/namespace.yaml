@@ -1,0 +1,10 @@
+# Enforces the restricted Pod Security Standard, which blocks root, privileged, and host access.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: demo
+  labels:
+    env: production
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/warn: restricted

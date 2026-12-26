@@ -1,0 +1,29 @@
+# Allows images only from approved registries.
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: restrict-image-registries
+  labels:
+    baseline.security/scope: workload
+spec:
+  validationActions: [Deny]
+  autogen:
+    podControllers:
+      controllers: [deployments, daemonsets, statefulsets, jobs, cronjobs]
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods]
+  variables:
+    - name: allowed
+      expression: "['registry.example.com/', 'ghcr.io/example-org/', 'registry.k8s.io/']"
+    - name: containers
+      expression: >-
+        object.spec.containers + object.spec.?initContainers.orValue([])
+  validations:
+    - expression: >-
+        variables.containers.all(c,
+          variables.allowed.exists(r, c.image.startsWith(r)))
+      message: "restrict-image-registries: image is not from an approved registry."

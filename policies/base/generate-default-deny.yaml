@@ -1,0 +1,41 @@
+# Creates a default-deny NetworkPolicy in new namespaces labeled baseline.security/default-deny.
+# Kyverno restores the policy if someone deletes or edits it.
+apiVersion: policies.kyverno.io/v1
+kind: GeneratingPolicy
+metadata:
+  name: generate-default-deny
+spec:
+  evaluation:
+    synchronize:
+      enabled: true
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE]
+        resources: [namespaces]
+  matchConditions:
+    - name: opted-in
+      expression: >-
+        object.metadata.?labels[?'baseline.security/default-deny'].orValue('') == 'true'
+  variables:
+    - name: namespace
+      expression: "object.metadata.name"
+    - name: policy
+      expression: >-
+        [
+          {
+            "apiVersion": dyn("networking.k8s.io/v1"),
+            "kind": dyn("NetworkPolicy"),
+            "metadata": dyn({
+              "name": "generated-default-deny",
+              "namespace": string(variables.namespace)
+            }),
+            "spec": dyn({
+              "podSelector": dyn({}),
+              "policyTypes": dyn(["Ingress", "Egress"])
+            })
+          }
+        ]
+  generate:
+    - expression: generator.Apply(variables.namespace, variables.policy)

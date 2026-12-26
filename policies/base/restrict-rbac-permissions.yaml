@@ -1,0 +1,32 @@
+# Blocks wildcard permissions and the verbs used to gain more access: escalate, bind, and impersonate.
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: restrict-rbac-permissions
+  labels:
+    baseline.security/scope: cluster
+spec:
+  validationActions: [Deny]
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [rbac.authorization.k8s.io]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [roles, clusterroles]
+  matchConditions:
+    - name: skip-api-server
+      expression: "request.?userInfo.?username.orValue('') != 'system:apiserver'"
+  variables:
+    - name: rules
+      expression: "has(object.rules) && object.rules != null ? object.rules : []"
+  validations:
+    - expression: >-
+        variables.rules.all(r,
+          !('*' in r.verbs) &&
+          !('*' in r.?resources.orValue([])) &&
+          !('*' in r.?apiGroups.orValue([])))
+      message: "restrict-rbac-permissions: list exact verbs, resources, and API groups."
+    - expression: >-
+        variables.rules.all(r,
+          !r.verbs.exists(v, v in ['escalate', 'bind', 'impersonate']))
+      message: "restrict-rbac-permissions: escalate, bind, and impersonate are not allowed."

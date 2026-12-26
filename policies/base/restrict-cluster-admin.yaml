@@ -1,0 +1,24 @@
+# Allows cluster-admin only for the break-glass group.
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: restrict-cluster-admin
+  labels:
+    baseline.security/scope: cluster
+spec:
+  validationActions: [Deny]
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [rbac.authorization.k8s.io]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [rolebindings, clusterrolebindings]
+  matchConditions:
+    - name: skip-api-server
+      expression: "request.?userInfo.?username.orValue('') != 'system:apiserver'"
+  validations:
+    - expression: >-
+        object.roleRef.name != 'cluster-admin' ||
+        object.?subjects.orValue([]).all(s,
+          s.kind == 'Group' && s.name == 'platform-breakglass')
+      message: "restrict-cluster-admin: cluster-admin is reserved for break-glass."

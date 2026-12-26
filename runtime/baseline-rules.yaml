@@ -1,0 +1,77 @@
+# Falco rules for common container attacks that the default rules do not fully cover.
+- macro: baseline_container
+  condition: (container.id != host)
+
+- macro: baseline_new_process
+  condition: (evt.type in (execve, execveat))
+
+- list: baseline_package_managers
+  items: [apt, apt-get, apk, dnf, yum, microdnf, pip, pip3, npm]
+
+- list: baseline_shell_tools
+  items: [sh, bash, dash, ash, zsh, cat, head, tail, curl, wget, nc, ncat]
+
+- list: baseline_miners
+  items: [xmrig, minerd, cgminer, ethminer, cpuminer]
+
+- rule: Package manager run in container
+  desc: Software was installed in a running container. Images should be immutable.
+  condition: baseline_new_process and baseline_container and proc.name in (baseline_package_managers)
+  output: >-
+    Package manager run in container | command=%proc.cmdline parent=%proc.pname user=%user.name
+    container=%container.name image=%container.image.repository
+  priority: ERROR
+  tags: [container, mitre_execution, T1059]
+
+- rule: Service account token read by shell tool
+  desc: A shell or download tool read the pod's API token, a common step before cluster access.
+  condition: >-
+    evt.type in (open, openat, openat2) and evt.is_open_read = true and baseline_container
+    and fd.name contains "kubernetes.io/serviceaccount" and proc.name in (baseline_shell_tools)
+  output: >-
+    Service account token read | file=%fd.name command=%proc.cmdline user=%user.name
+    container=%container.name image=%container.image.repository
+  priority: CRITICAL
+  tags: [container, mitre_credential_access, T1528]
+
+- rule: Cloud metadata service contacted from container
+  desc: A container called the cloud metadata address, which can return node credentials.
+  condition: evt.type = connect and baseline_container and fd.sip = "169.254.169.254"
+  output: >-
+    Cloud metadata contacted | connection=%fd.name command=%proc.cmdline user=%user.name
+    container=%container.name image=%container.image.repository
+  priority: CRITICAL
+  tags: [container, network, mitre_credential_access, T1552.005]
+
+- rule: Write under etc in container
+  desc: A process changed configuration under /etc in a running container.
+  condition: >-
+    evt.type in (open, openat, openat2, creat) and evt.is_open_write = true and baseline_container
+    and fd.name startswith /etc/ and not proc.name in (runc, containerd-shim)
+  output: >-
+    File written under etc | file=%fd.name command=%proc.cmdline user=%user.name
+    container=%container.name image=%container.image.repository
+  priority: ERROR
+  tags: [container, filesystem, mitre_persistence, T1543]
+
+- rule: Cryptocurrency miner started
+  desc: A known mining program or a mining pool address appeared in a command line.
+  condition: >-
+    baseline_new_process and baseline_container
+    and (proc.name in (baseline_miners) or proc.cmdline contains "stratum+tcp"
+    or proc.cmdline contains "stratum+ssl")
+  output: >-
+    Cryptocurrency miner started | command=%proc.cmdline parent=%proc.pname user=%user.name
+    container=%container.name image=%container.image.repository
+  priority: CRITICAL
+  tags: [container, mitre_impact, T1496]
+
+- rule: Kubernetes client run in container
+  desc: kubectl or a container runtime client ran inside a container.
+  condition: >-
+    baseline_new_process and baseline_container and proc.name in (kubectl, crictl, ctr, nerdctl)
+  output: >-
+    Kubernetes client run in container | command=%proc.cmdline parent=%proc.pname user=%user.name
+    container=%container.name image=%container.image.repository
+  priority: WARNING
+  tags: [container, mitre_discovery, T1613]

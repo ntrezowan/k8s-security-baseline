@@ -1,0 +1,19 @@
+# Requires a readiness probe on long-running workloads so broken pods get no traffic.
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: require-readiness-probe
+  labels:
+    baseline.security/scope: workload
+spec:
+  validationActions: [Deny]
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [apps]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [deployments, daemonsets, statefulsets]
+  validations:
+    - expression: >-
+        object.spec.template.spec.containers.all(c, has(c.readinessProbe))
+      message: "require-readiness-probe: add a readinessProbe to every container."

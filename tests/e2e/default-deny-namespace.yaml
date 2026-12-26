@@ -1,0 +1,8 @@
+# Namespace that opts in to the generated default-deny NetworkPolicy.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: generated-test
+  labels:
+    baseline.security/default-deny: "true"
+    pod-security.kubernetes.io/enforce: restricted

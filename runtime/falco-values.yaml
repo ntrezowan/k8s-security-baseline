@@ -1,0 +1,5 @@
+# Helm values for Falco with the eBPF driver and JSON alerts for a SIEM.
+driver:
+  kind: modern_ebpf
+falco:
+  json_output: true

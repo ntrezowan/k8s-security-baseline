@@ -1,0 +1,42 @@
+# Example GitHub Actions workflow: build an image, scan it, sign it without keys, and attach an SBOM.
+# Copy to .github/workflows/release.yaml in an app repo. Kyverno then verifies the signature.
+name: release
+
+on:
+  push:
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    env:
+      IMAGE: ghcr.io/${{ github.repository }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install tools
+        run: |
+          echo "/home/linuxbrew/.linuxbrew/bin" >> "$GITHUB_PATH"
+          /home/linuxbrew/.linuxbrew/bin/brew install cosign syft trivy
+      - name: Log in to registry
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: echo "$TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+      - name: Build and scan
+        run: |
+          docker build --tag "$IMAGE:$GITHUB_SHA" .
+          trivy image --exit-code 1 --ignore-unfixed --severity HIGH,CRITICAL "$IMAGE:$GITHUB_SHA"
+      - name: Push, sign, and attach SBOM
+        run: |
+          docker push "$IMAGE:$GITHUB_SHA"
+          ref=$(docker inspect --format '{{ index .RepoDigests 0 }}' "$IMAGE:$GITHUB_SHA")
+          syft "$ref" --output spdx-json=sbom.json
+          cosign sign --yes "$ref"
+          cosign attest --yes --type spdxjson --predicate sbom.json "$ref"

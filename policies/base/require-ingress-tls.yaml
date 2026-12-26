@@ -1,0 +1,18 @@
+# Requires TLS on every Ingress.
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: require-ingress-tls
+  labels:
+    baseline.security/scope: workload
+spec:
+  validationActions: [Deny]
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [networking.k8s.io]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [ingresses]
+  validations:
+    - expression: "size(object.spec.?tls.orValue([])) > 0"
+      message: "require-ingress-tls: add a tls section to the Ingress."

@@ -1,0 +1,13 @@
+# Helm values for a highly available Kyverno with exceptions limited to one namespace.
+features:
+  policyExceptions:
+    enabled: true
+    namespace: policy-exceptions
+admissionController:
+  replicas: 3
+backgroundController:
+  replicas: 2
+cleanupController:
+  replicas: 2
+reportsController:
+  replicas: 2

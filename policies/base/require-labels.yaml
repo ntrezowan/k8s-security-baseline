@@ -1,0 +1,20 @@
+# Requires name and team labels so every workload has an owner during an incident.
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: require-labels
+  labels:
+    baseline.security/scope: workload
+spec:
+  validationActions: [Deny]
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [apps]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [deployments, daemonsets, statefulsets]
+  validations:
+    - expression: >-
+        ['app.kubernetes.io/name', 'team'].all(l,
+          l in object.metadata.?labels.orValue({}))
+      message: "require-labels: add the app.kubernetes.io/name and team labels."

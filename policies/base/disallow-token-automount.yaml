@@ -1,0 +1,22 @@
+# Blocks automatic API tokens in pods. Workloads that call the Kubernetes API need an exception.
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: disallow-token-automount
+  labels:
+    baseline.security/scope: workload
+spec:
+  validationActions: [Deny]
+  autogen:
+    podControllers:
+      controllers: [deployments, daemonsets, statefulsets, jobs, cronjobs]
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods]
+  validations:
+    - expression: >-
+        object.spec.?automountServiceAccountToken.orValue(true) == false
+      message: "disallow-token-automount: set automountServiceAccountToken to false."

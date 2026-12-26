@@ -1,0 +1,25 @@
+# Requires new namespaces to enforce the restricted or baseline Pod Security Standard.
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: require-pod-security-level
+  labels:
+    baseline.security/scope: cluster
+spec:
+  validationActions: [Deny]
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [namespaces]
+  matchConditions:
+    - name: skip-system-namespaces
+      expression: >-
+        !(object.metadata.name in ['default', 'kube-system', 'kube-public',
+        'kube-node-lease', 'local-path-storage', 'kyverno', 'falco'])
+  validations:
+    - expression: >-
+        object.metadata.?labels[?'pod-security.kubernetes.io/enforce'].orValue('')
+        in ['restricted', 'baseline']
+      message: "require-pod-security-level: set the enforce label to restricted or baseline."

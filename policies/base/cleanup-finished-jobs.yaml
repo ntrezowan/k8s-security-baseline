@@ -1,0 +1,21 @@
+# Deletes completed Jobs labeled baseline.security/cleanup every night at 02:00.
+apiVersion: policies.kyverno.io/v1
+kind: DeletingPolicy
+metadata:
+  name: cleanup-finished-jobs
+spec:
+  schedule: "0 2 * * *"
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [batch]
+        apiVersions: [v1]
+        operations: ["*"]
+        resources: [jobs]
+  conditions:
+    - name: opted-in
+      expression: >-
+        object.metadata.?labels[?'baseline.security/cleanup'].orValue('') == 'true'
+    - name: completed
+      expression: >-
+        object.?status.?conditions.orValue([]).exists(c,
+          c.type == 'Complete' && c.status == 'True')

@@ -1,0 +1,60 @@
+# Two clients that call the api service. Only the one labeled web should connect.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: client-allowed
+  labels:
+    app.kubernetes.io/name: web
+spec:
+  restartPolicy: OnFailure
+  automountServiceAccountToken: false
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 65532
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+    - name: client
+      image: registry.k8s.io/e2e-test-images/agnhost:2.53
+      args: ["connect", "api:8080", "--timeout=5s"]
+      securityContext:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop: ["ALL"]
+      resources:
+        requests:
+          cpu: 10m
+          memory: 16Mi
+        limits:
+          memory: 64Mi
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: client-blocked
+  labels:
+    app.kubernetes.io/name: other
+spec:
+  restartPolicy: Never
+  automountServiceAccountToken: false
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 65532
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+    - name: client
+      image: registry.k8s.io/e2e-test-images/agnhost:2.53
+      args: ["connect", "api:8080", "--timeout=5s"]
+      securityContext:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop: ["ALL"]
+      resources:
+        requests:
+          cpu: 10m
+          memory: 16Mi
+        limits:
+          memory: 64Mi

@@ -1,0 +1,14 @@
+# Encrypts Secrets in etcd with an external KMS on self-managed control planes.
+# Remove the identity provider once all existing Secrets have been rewritten.
+apiVersion: apiserver.config.k8s.io/v1
+kind: EncryptionConfiguration
+resources:
+  - resources:
+      - secrets
+    providers:
+      - kms:
+          apiVersion: v2
+          name: example-kms
+          endpoint: unix:///var/run/kmsplugin/socket.sock
+          timeout: 3s
+      - identity: {}

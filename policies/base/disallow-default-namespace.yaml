@@ -1,0 +1,22 @@
+# Keeps workloads out of the default namespace, which has no quotas or network policies.
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: disallow-default-namespace
+  labels:
+    baseline.security/scope: workload
+spec:
+  validationActions: [Deny]
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [apps]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [deployments, daemonsets, statefulsets]
+      - apiGroups: [batch]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [jobs, cronjobs]
+  validations:
+    - expression: "object.metadata.?namespace.orValue('default') != 'default'"
+      message: "disallow-default-namespace: deploy to an application namespace."

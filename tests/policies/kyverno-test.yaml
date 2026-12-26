@@ -1,0 +1,172 @@
+# Offline policy tests. Each file in bad/ breaks exactly one policy and good.yaml passes all of them.
+apiVersion: cli.kyverno.io/v1alpha1
+kind: Test
+metadata:
+  name: baseline
+policies:
+  - ../../policies/base/disallow-latest-tag.yaml
+  - ../../policies/base/restrict-image-registries.yaml
+  - ../../policies/base/require-resources.yaml
+  - ../../policies/base/require-readonly-rootfs.yaml
+  - ../../policies/base/disallow-token-automount.yaml
+  - ../../policies/base/disallow-secrets-in-env.yaml
+  - ../../policies/base/require-readiness-probe.yaml
+  - ../../policies/base/require-labels.yaml
+  - ../../policies/base/disallow-default-namespace.yaml
+  - ../../policies/base/require-pod-security-level.yaml
+  - ../../policies/base/restrict-service-exposure.yaml
+  - ../../policies/base/require-ingress-tls.yaml
+  - ../../policies/base/restrict-rbac-permissions.yaml
+  - ../../policies/base/restrict-cluster-admin.yaml
+resources:
+  - good.yaml
+  - bad/disallow-latest-tag.yaml
+  - bad/restrict-image-registries.yaml
+  - bad/require-resources.yaml
+  - bad/require-readonly-rootfs.yaml
+  - bad/disallow-token-automount.yaml
+  - bad/disallow-secrets-in-env.yaml
+  - bad/require-readiness-probe.yaml
+  - bad/require-labels.yaml
+  - bad/disallow-default-namespace.yaml
+  - bad/require-pod-security-level.yaml
+  - bad/restrict-service-exposure.yaml
+  - bad/require-ingress-tls.yaml
+  - bad/restrict-rbac-permissions.yaml
+  - bad/restrict-cluster-admin.yaml
+results:
+  - policy: disallow-latest-tag
+    isValidatingPolicy: true
+    kind: Pod
+    resources: [good-pod]
+    result: pass
+  - policy: disallow-latest-tag
+    isValidatingPolicy: true
+    kind: Pod
+    resources: [bad-disallow-latest-tag]
+    result: fail
+  - policy: restrict-image-registries
+    isValidatingPolicy: true
+    kind: Pod
+    resources: [good-pod]
+    result: pass
+  - policy: restrict-image-registries
+    isValidatingPolicy: true
+    kind: Pod
+    resources: [bad-restrict-image-registries]
+    result: fail
+  - policy: require-resources
+    isValidatingPolicy: true
+    kind: Pod
+    resources: [good-pod]
+    result: pass
+  - policy: require-resources
+    isValidatingPolicy: true
+    kind: Deployment
+    resources: [bad-require-resources]
+    result: fail
+  - policy: require-readonly-rootfs
+    isValidatingPolicy: true
+    kind: Pod
+    resources: [good-pod]
+    result: pass
+  - policy: require-readonly-rootfs
+    isValidatingPolicy: true
+    kind: Pod
+    resources: [bad-require-readonly-rootfs]
+    result: fail
+  - policy: disallow-token-automount
+    isValidatingPolicy: true
+    kind: Pod
+    resources: [good-pod]
+    result: pass
+  - policy: disallow-token-automount
+    isValidatingPolicy: true
+    kind: Pod
+    resources: [bad-disallow-token-automount]
+    result: fail
+  - policy: disallow-secrets-in-env
+    isValidatingPolicy: true
+    kind: Pod
+    resources: [good-pod]
+    result: pass
+  - policy: disallow-secrets-in-env
+    isValidatingPolicy: true
+    kind: Pod
+    resources: [bad-disallow-secrets-in-env]
+    result: fail
+  - policy: require-readiness-probe
+    isValidatingPolicy: true
+    kind: Deployment
+    resources: [good-deployment]
+    result: pass
+  - policy: require-readiness-probe
+    isValidatingPolicy: true
+    kind: Deployment
+    resources: [bad-require-readiness-probe]
+    result: fail
+  - policy: require-labels
+    isValidatingPolicy: true
+    kind: Deployment
+    resources: [good-deployment]
+    result: pass
+  - policy: require-labels
+    isValidatingPolicy: true
+    kind: Deployment
+    resources: [bad-require-labels]
+    result: fail
+  - policy: disallow-default-namespace
+    isValidatingPolicy: true
+    kind: Deployment
+    resources: [bad-disallow-default-namespace]
+    result: fail
+  - policy: require-pod-security-level
+    isValidatingPolicy: true
+    kind: Namespace
+    resources: [good-namespace]
+    result: pass
+  - policy: require-pod-security-level
+    isValidatingPolicy: true
+    kind: Namespace
+    resources: [bad-require-pod-security-level]
+    result: fail
+  - policy: restrict-service-exposure
+    isValidatingPolicy: true
+    kind: Service
+    resources: [good-service]
+    result: pass
+  - policy: restrict-service-exposure
+    isValidatingPolicy: true
+    kind: Service
+    resources: [bad-restrict-service-exposure]
+    result: fail
+  - policy: require-ingress-tls
+    isValidatingPolicy: true
+    kind: Ingress
+    resources: [good-ingress]
+    result: pass
+  - policy: require-ingress-tls
+    isValidatingPolicy: true
+    kind: Ingress
+    resources: [bad-require-ingress-tls]
+    result: fail
+  - policy: restrict-rbac-permissions
+    isValidatingPolicy: true
+    kind: Role
+    resources: [good-role]
+    result: pass
+  - policy: restrict-rbac-permissions
+    isValidatingPolicy: true
+    kind: Role
+    resources: [bad-restrict-rbac-permissions]
+    result: fail
+  - policy: restrict-cluster-admin
+    isValidatingPolicy: true
+    kind: ClusterRoleBinding
+    resources: [good-cluster-admin-binding]
+    result: pass
+  - policy: restrict-cluster-admin
+    isValidatingPolicy: true
+    kind: ClusterRoleBinding
+    resources: [bad-restrict-cluster-admin]
+    result: fail

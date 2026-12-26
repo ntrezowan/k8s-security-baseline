@@ -1,0 +1,35 @@
+# Adds the RuntimeDefault seccomp profile to pods that do not set one.
+apiVersion: policies.kyverno.io/v1
+kind: MutatingPolicy
+metadata:
+  name: add-default-seccomp
+spec:
+  autogen:
+    podControllers:
+      controllers: [deployments, daemonsets, statefulsets, jobs, cronjobs]
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE]
+        resources: [pods]
+  matchConditions:
+    - name: skip-system-namespaces
+      expression: >-
+        !(request.?namespace.orValue('') in ['kube-system', 'kube-public',
+        'kube-node-lease', 'local-path-storage', 'kyverno', 'falco'])
+    - name: seccomp-not-set
+      expression: "!object.spec.?securityContext.?seccompProfile.hasValue()"
+  mutations:
+    - patchType: ApplyConfiguration
+      applyConfiguration:
+        expression: >-
+          Object{
+            spec: Object.spec{
+              securityContext: Object.spec.securityContext{
+                seccompProfile: Object.spec.securityContext.seccompProfile{
+                  type: "RuntimeDefault"
+                }
+              }
+            }
+          }
