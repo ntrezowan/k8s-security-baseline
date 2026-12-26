@@ -1,7 +1,5 @@
 # Kubernetes Security Baseline
 
-My list of Kubernetes security controls that I use at work, written as generic examples.
-
 - `cluster`: audit logging and encryption of Secrets
 - `namespace-baseline`: quotas, RBAC, and default-deny network policies
 - `rbac`: auditor and break-glass access
