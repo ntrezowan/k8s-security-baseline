@@ -8,4 +8,3 @@
 - `runtime`: Falco rules for threat detection
 - `secrets`: AWS Secrets Manager and Azure Key Vault
 - `supply-chain`: image scanning, signing, and SBOM
-- `examples/demo`: an app that passes every control
