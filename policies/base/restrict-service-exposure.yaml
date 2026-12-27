@@ -1,4 +1,4 @@
-# Blocks NodePorts and external IPs, and allows only internal load balancers on AWS and Azure.
+# Blocks NodePort services and external IPs.
 apiVersion: policies.kyverno.io/v1
 kind: ValidatingPolicy
 metadata:
@@ -13,18 +13,8 @@ spec:
         apiVersions: [v1]
         operations: [CREATE, UPDATE]
         resources: [services]
-  variables:
-    - name: type
-      expression: "object.spec.?type.orValue('ClusterIP')"
-    - name: annotations
-      expression: "object.metadata.?annotations.orValue({})"
   validations:
-    - expression: "variables.type != 'NodePort'"
+    - expression: "object.spec.?type.orValue('ClusterIP') != 'NodePort'"
       message: "restrict-service-exposure: NodePort services are not allowed."
     - expression: "size(object.spec.?externalIPs.orValue([])) == 0"
       message: "restrict-service-exposure: externalIPs are not allowed."
-    - expression: >-
-        variables.type != 'LoadBalancer' ||
-        variables.annotations[?'service.beta.kubernetes.io/aws-load-balancer-scheme'].orValue('') == 'internal' ||
-        variables.annotations[?'service.beta.kubernetes.io/azure-load-balancer-internal'].orValue('') == 'true'
-      message: "restrict-service-exposure: load balancers must be internal."

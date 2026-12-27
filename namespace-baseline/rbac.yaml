@@ -1,5 +1,6 @@
 # Developers can view workloads and logs. CI signs in through OIDC and can deploy.
-# Neither can read Secrets, exec into pods, or change RBAC.
+# Neither can read Secrets through the API, exec into pods, or change RBAC.
+# CI can still deploy a pod that mounts a Secret from this namespace, so protect who can run it.
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:

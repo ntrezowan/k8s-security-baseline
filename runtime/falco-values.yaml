@@ -1,4 +1,5 @@
 # Helm values for Falco with the eBPF driver and JSON alerts for a SIEM.
+# Load the rules in baseline-rules.yaml with the command in the README.
 driver:
   kind: modern_ebpf
 falco:

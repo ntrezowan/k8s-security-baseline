@@ -1,4 +1,5 @@
 # All policies. The patch skips system namespaces for every workload policy.
+# On Azure, replace internal-load-balancers-aws.yaml with internal-load-balancers-azure.yaml.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
@@ -14,6 +15,7 @@ resources:
   - disallow-default-namespace.yaml
   - require-pod-security-level.yaml
   - restrict-service-exposure.yaml
+  - internal-load-balancers-aws.yaml
   - require-ingress-tls.yaml
   - restrict-rbac-permissions.yaml
   - restrict-cluster-admin.yaml

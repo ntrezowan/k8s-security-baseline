@@ -21,10 +21,26 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Install tools
+      - name: Install tools and check their hashes
+        env:
+          COSIGN_VERSION: 3.1.7
+          COSIGN_SHA256: 51c91de4d1a42872db0067b48518175e8cb08f6c1d53c21bdc8cb1c552f53afe
+          SYFT_VERSION: 1.58.0
+          SYFT_SHA256: 8bf6b1b9f1cd0b9eaca595f8f4b45f5d2815850a5b0f78d31fac0023772d24e8
+          TRIVY_VERSION: 0.77.0
+          TRIVY_SHA256: c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6
         run: |
-          echo "/home/linuxbrew/.linuxbrew/bin" >> "$GITHUB_PATH"
-          /home/linuxbrew/.linuxbrew/bin/brew install cosign syft trivy
+          mkdir "$RUNNER_TEMP/tools"
+          cd "$RUNNER_TEMP/tools"
+          fetch() { curl --fail --silent --show-error --location --retry 3 --output "$1" "https://github.com/$2"; }
+          fetch cosign "sigstore/cosign/releases/download/v${COSIGN_VERSION}/cosign-linux-amd64"
+          fetch syft.tar.gz "anchore/syft/releases/download/v${SYFT_VERSION}/syft_${SYFT_VERSION}_linux_amd64.tar.gz"
+          fetch trivy.tar.gz "aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
+          printf '%s  %s\n' "$COSIGN_SHA256" cosign "$SYFT_SHA256" syft.tar.gz "$TRIVY_SHA256" trivy.tar.gz | sha256sum --check --strict
+          tar -xzf syft.tar.gz syft
+          tar -xzf trivy.tar.gz trivy
+          chmod +x cosign
+          echo "$PWD" >> "$GITHUB_PATH"
       - name: Log in to registry
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}

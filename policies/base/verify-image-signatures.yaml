@@ -26,7 +26,7 @@ spec:
           url: https://rekor.sigstore.dev
   validations:
     - expression: >-
-        images.containers.map(image,
+        (images.containers + images.?initContainers.orValue([])).map(image,
           verifyImageSignatures(image, [attestors.github])).all(e, e > 0)
       message: "verify-image-signatures: image is not signed by the release workflow."
   validationConfigurations:

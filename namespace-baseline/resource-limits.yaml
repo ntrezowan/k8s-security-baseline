@@ -1,4 +1,5 @@
 # Caps what a namespace can use and gives containers default requests and limits.
+# A load balancer uses one node port for each of its ports, so the quota leaves room for two.
 apiVersion: v1
 kind: ResourceQuota
 metadata:
@@ -9,7 +10,7 @@ spec:
     requests.memory: 8Gi
     limits.memory: 16Gi
     pods: "50"
-    services.nodeports: "0"
+    services.nodeports: "2"
     services.loadbalancers: "1"
 ---
 apiVersion: v1
